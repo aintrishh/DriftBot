@@ -1,0 +1,117 @@
+
+"""
+DriftBot v1.1
+Vehicle Aerodynamic Analysis Engine
+
+Author: Trisha Thakur
+
+Calculates aerodynamic drag, lift, downforce,
+dynamic pressure and aerodynamic power.
+
+Model: Simplified steady-flow aerodynamic model.
+"""
+
+AIR_DENSITY = 1.225  # kg/m^3
+
+
+def validate_inputs(speed, area, cd, cl):
+    """Validate aerodynamic model inputs."""
+
+    values = [speed, area, cd, cl]
+
+    if not all(isinstance(v, (int, float)) for v in values):
+        raise TypeError("All inputs must be numeric.")
+
+    if not all(__import__("math").isfinite(v) for v in values):
+        raise ValueError("Inputs must be finite numbers.")
+
+    if speed < 0:
+        raise ValueError("Speed cannot be negative.")
+
+    if area <= 0:
+        raise ValueError("Frontal area must be positive.")
+
+    if cd < 0:
+        raise ValueError("Drag coefficient cannot be negative.")
+
+
+def calculate_aerodynamics(speed, area, cd, cl):
+    """
+    Calculate aerodynamic forces.
+
+    Returns:
+        dict: Dynamic pressure, drag, lift and downforce.
+    """
+
+    validate_inputs(speed, area, cd, cl)
+
+    dynamic_pressure = (
+        0.5 * AIR_DENSITY * speed**2
+    )
+
+    drag_force = dynamic_pressure * cd * area
+    lift_force = dynamic_pressure * cl * area
+
+    return {
+        "dynamic_pressure": dynamic_pressure,
+        "drag_force": drag_force,
+        "lift_force": lift_force,
+        "downforce": max(0, -lift_force)
+    }
+
+
+def calculate_aerodynamic_power(drag_force, speed):
+    """Calculate power required to overcome aerodynamic drag."""
+
+    if drag_force < 0 or speed < 0:
+        raise ValueError("Force and speed must be non-negative.")
+
+    return drag_force * speed
+
+
+def display_results(results, speed):
+
+    print("\n===== DRIFTBOT ANALYSIS =====")
+
+    print(f"Dynamic Pressure: "
+          f"{results['dynamic_pressure']:.2f} Pa")
+
+    print(f"Drag Force: "
+          f"{results['drag_force']:.2f} N")
+
+    print(f"Lift Force: "
+          f"{results['lift_force']:.2f} N")
+
+    print(f"Downforce: "
+          f"{results['downforce']:.2f} N")
+
+    power = calculate_aerodynamic_power(
+        results["drag_force"], speed
+    )
+
+    print(f"Aerodynamic Power: {power:.2f} W")
+
+
+def main():
+
+    print("DRIFTBOT v1.1")
+    print("Vehicle Aerodynamic Simulator\n")
+
+    try:
+        speed = float(input("Vehicle speed (m/s): "))
+        area = float(input("Frontal area (m^2): "))
+        cd = float(input("Drag coefficient: "))
+        cl = float(input("Lift coefficient: "))
+
+        results = calculate_aerodynamics(
+            speed, area, cd, cl
+        )
+
+        display_results(results, speed)
+
+    except (ValueError, TypeError) as error:
+        print(f"Input error: {error}")
+
+
+if __name__ == "__main__":
+    main()
