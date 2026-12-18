@@ -235,3 +235,132 @@ with tab4:
         "Model limitation: These results assume constant "
         "air density and aerodynamic coefficients."
     )
+
+
+# ==========================================
+# DRIFTBOT RESEARCH DATABASE
+# ==========================================
+
+st.divider()
+st.title("Research Laboratory")
+st.caption("NASA FoilSim | Recorded Aerodynamic Observations")
+
+research_df = pd.DataFrame(FOILSIM_RESULTS)
+
+# Recalculate L/D for transparency
+research_df["calculated_ld"] = (
+    research_df["lift_lbs"].abs() /
+    research_df["drag_lbs"]
+).round(2)
+
+st.subheader("Research Dataset")
+
+st.write(
+    "Recorded aerodynamic observations across "
+    "three transportation categories."
+)
+
+category = st.selectbox(
+    "Select research category",
+    ["All Categories"] +
+    sorted(research_df["category"].unique().tolist())
+)
+
+if category != "All Categories":
+    filtered_df = research_df[
+        research_df["category"] == category
+    ]
+else:
+    filtered_df = research_df
+
+st.dataframe(
+    filtered_df,
+    use_container_width=True,
+    hide_index=True
+)
+
+# ------------------------------------------
+# DRAG VS DOWNFORCE
+# ------------------------------------------
+
+st.subheader("Aerodynamic Force Distribution")
+
+fig = px.scatter(
+    filtered_df,
+    x="drag_lbs",
+    y=filtered_df["lift_lbs"].abs(),
+    color="category",
+    hover_name="configuration",
+    size="drag_lbs",
+    labels={
+        "drag_lbs": "Drag Force (lbs)",
+        "y": "Downforce Magnitude (lbs)"
+    },
+    title="Drag vs Downforce"
+)
+
+fig.update_layout(template="plotly_dark")
+
+st.plotly_chart(
+    fig,
+    use_container_width=True
+)
+
+# ------------------------------------------
+# CAMBER ANALYSIS
+# ------------------------------------------
+
+st.subheader("Camber vs Aerodynamic Forces")
+
+fig2 = px.scatter(
+    filtered_df,
+    x="camber",
+    y="lift_lbs",
+    color="category",
+    hover_name="configuration",
+    labels={
+        "camber": "Camber (%)",
+        "lift_lbs": "Lift Force (lbs)"
+    },
+    title="Camber vs Lift"
+)
+
+fig2.update_layout(template="plotly_dark")
+
+st.plotly_chart(
+    fig2,
+    use_container_width=True
+)
+
+# ------------------------------------------
+# DATA PROVENANCE
+# ------------------------------------------
+
+with st.expander("Dataset methodology and limitations"):
+
+    st.write(
+        "Source: " + DATA_SOURCE
+    )
+
+    st.write(
+        "Simulation speed: 100 mph"
+    )
+
+    st.write(
+        "Altitude: 0 ft"
+    )
+
+    st.write(
+        "Air density: 1.225 kg/m³"
+    )
+
+    st.write(
+        "These are airfoil simulation observations. "
+        "They should not be interpreted as independently "
+        "validated full-vehicle performance measurements."
+    )
+
+    st.write(
+        "Reference areas and configuration assumptions "
+        "must be considered when interpreting comparisons."
+    )
