@@ -2,6 +2,7 @@
 import streamlit as st
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 
 # ---------------- CONFIGURATION ----------------
 
@@ -79,66 +80,156 @@ col4.metric("Drag Power", f"{power / 1000:.2f} kW")
 
 st.divider()
 
-# ---------------- PERFORMANCE GRAPH ----------------
 
-st.subheader("Performance Analysis")
+# ---------------- ADVANCED ANALYTICS ----------------
 
-speeds_kmh = np.linspace(0, 350, 100)
+st.subheader("Advanced Performance Analytics")
+
+# Generate speed range
+speeds_kmh = np.linspace(0, 350, 150)
 speeds_ms = speeds_kmh / 3.6
 
-drag_values = (
-    0.5 * RHO * speeds_ms**2 * cd * area
-)
+# Calculate aerodynamic forces
+drag_values = 0.5 * RHO * speeds_ms**2 * cd * area
 
 downforce_values = (
     0.5 * RHO * speeds_ms**2 * max(0, -cl) * area
 )
 
-chart_data = pd.DataFrame({
-    "Speed (km/h)": speeds_kmh,
-    "Drag Force (N)": drag_values,
-    "Downforce (N)": downforce_values
-})
-
-st.line_chart(
-    chart_data,
-    x="Speed (km/h)",
-    y=["Drag Force (N)", "Downforce (N)"]
-)
-
-# ---------------- POWER ANALYSIS ----------------
-
-st.subheader("Aerodynamic Power Requirement")
-
 power_values = drag_values * speeds_ms / 1000
 
-power_data = pd.DataFrame({
-    "Speed (km/h)": speeds_kmh,
-    "Power (kW)": power_values
-})
+# Create tabs
+tab1, tab2, tab3, tab4 = st.tabs([
+    "Drag Analysis",
+    "Downforce Analysis",
+    "Power Analysis",
+    "Performance Insights"
+])
 
-st.line_chart(
-    power_data,
-    x="Speed (km/h)",
-    y="Power (kW)"
-)
+# ---------------- DRAG ----------------
 
-# ---------------- MODEL INFORMATION ----------------
+with tab1:
 
-with st.expander("About the simulation"):
-    st.write("""
-    DriftBot calculates aerodynamic forces using
-    simplified aerodynamic equations.
+    fig = go.Figure()
 
-    Model assumptions:
-    - Constant air density of 1.225 kg/m³
-    - Constant aerodynamic coefficients
-    - Steady airflow
-    - No wind or environmental variations
+    fig.add_trace(go.Scatter(
+        x=speeds_kmh,
+        y=drag_values,
+        mode="lines",
+        name="Drag Force",
+        line=dict(width=3)
+    ))
 
-    This is an analytical model, not a CFD simulation.
-    """)
+    fig.add_vline(
+        x=speed_kmh,
+        line_dash="dash",
+        annotation_text="Current Speed"
+    )
 
-st.divider()
+    fig.update_layout(
+        title="Aerodynamic Drag vs Speed",
+        xaxis_title="Speed (km/h)",
+        yaxis_title="Drag Force (N)",
+        template="plotly_dark"
+    )
 
-st.caption("DRIFTBOT v2.0 | Developed by Trisha Thakur")
+    st.plotly_chart(fig, use_container_width=True)
+
+# ---------------- DOWNFORCE ----------------
+
+with tab2:
+
+    fig = go.Figure()
+
+    fig.add_trace(go.Scatter(
+        x=speeds_kmh,
+        y=downforce_values,
+        mode="lines",
+        name="Downforce",
+        line=dict(width=3)
+    ))
+
+    fig.update_layout(
+        title="Downforce vs Speed",
+        xaxis_title="Speed (km/h)",
+        yaxis_title="Downforce (N)",
+        template="plotly_dark"
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+# ---------------- POWER ----------------
+
+with tab3:
+
+    fig = go.Figure()
+
+    fig.add_trace(go.Scatter(
+        x=speeds_kmh,
+        y=power_values,
+        mode="lines",
+        name="Aerodynamic Power",
+        line=dict(width=3)
+    ))
+
+    fig.add_vline(
+        x=speed_kmh,
+        line_dash="dash"
+    )
+
+    fig.update_layout(
+        title="Aerodynamic Power vs Speed",
+        xaxis_title="Speed (km/h)",
+        yaxis_title="Power (kW)",
+        template="plotly_dark"
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+
+# ---------------- INSIGHTS ----------------
+
+with tab4:
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Current Drag",
+        f"{drag:.2f} N"
+    )
+
+    col2.metric(
+        "Current Downforce",
+        f"{downforce:.2f} N"
+    )
+
+    col3.metric(
+        "Current Aerodynamic Power",
+        f"{power / 1000:.2f} kW"
+    )
+
+    st.markdown("### Engineering Observations")
+
+    st.write(
+        f"At {speed_kmh} km/h, the vehicle experiences "
+        f"{drag:.2f} N of aerodynamic drag."
+    )
+
+    st.write(
+        f"The aerodynamic downforce is {downforce:.2f} N."
+    )
+
+    st.write(
+        f"Approximately {power / 1000:.2f} kW of power "
+        "is required to overcome aerodynamic drag."
+    )
+
+    if speed > 0:
+        st.write(
+            f"Drag power per unit speed: "
+            f"{power / speed:.2f} N."
+        )
+
+    st.info(
+        "Model limitation: These results assume constant "
+        "air density and aerodynamic coefficients."
+    )
